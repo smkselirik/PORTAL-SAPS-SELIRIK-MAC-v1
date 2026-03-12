@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Portal Markah SMK Selirik</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Segoe UI;
+background:linear-gradient(135deg,#dbeafe,#93c5fd);
+}
+
+/* HEADER */
+
+header{
+background:#151B54;
+color:white;
+text-align:center;
+padding:20px;
+position:relative;
+}
+
+header::after{
+content:"";
+position:absolute;
+width:100%;
+height:100%;
+top:0;
+left:0;
+background:
+radial-gradient(circle at 10% 20%,rgba(255,215,0,.3),transparent 40%),
+radial-gradient(circle at 90% 80%,rgba(255,215,0,.2),transparent 40%);
+}
+
+.logo{
+height:70px;
+}
+
+/* CONTAINER */
+
+.container{
+max-width:1100px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:white;
+border-radius:10px;
+padding:20px;
+margin-bottom:20px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+/* STUDENT LIST */
+
+.student{
+display:flex;
+align-items:center;
+gap:10px;
+padding:8px;
+border-bottom:1px solid #eee;
+}
+
+.studentName{
+flex:2;
+}
+
+.mark{
+width:70px;
+padding:6px;
+font-size:16px;
+text-align:center;
+}
+
+.grade{
+width:60px;
+font-weight:bold;
+text-align:center;
+}
+
+.th{
+background:#ef4444;
+color:white;
+border:none;
+padding:5px 10px;
+border-radius:5px;
+}
+
+.buttons{
+text-align:center;
+margin-top:20px;
+}
+
+button{
+padding:10px 16px;
+margin:5px;
+border:none;
+border-radius:6px;
+background:#1d4ed8;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#2563eb;
+}
+
+footer{
+text-align:center;
+padding:15px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<img src="https://i.ibb.co/VYSKMXf1/Logo-Selirik.png" class="logo">
+
+<h2>SMK SELIRIK, KAPIT</h2>
+<h3>Portal Kemasukan Markah Peperiksaan 2026</h3>
+
+</header>
+
+
+<div class="container">
+
+<div class="card" id="loginPage">
+
+<h3>Log Masuk Guru</h3>
+
+<input id="ic" placeholder="Masukkan No IC">
+
+<button onclick="login()">Masuk</button>
+
+</div>
+
+
+<div id="portal" style="display:none">
+
+<div class="card">
+
+<h3>Pilih Subjek & Kelas</h3>
+
+<select id="subjek"></select>
+
+<select id="kelas">
+<option>1A1</option>
+<option>1A2</option>
+<option>2A1</option>
+<option>3A1</option>
+<option>4SN</option>
+<option>5SN</option>
+</select>
+
+<button onclick="loadStudents()">Papar Pelajar</button>
+
+</div>
+
+
+<div class="card">
+
+<div id="studentList"></div>
+
+<div class="buttons">
+
+<button onclick="back()">Kembali</button>
+<button onclick="submitMarks()">Simpan & Hantar</button>
+<button onclick="viewRecords()">Semak Rekod</button>
+<button onclick="logout()">Keluar</button>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<footer>
+
+Hakcipta NDJE@Selirik, Kapit 2026
+
+</footer>
+
+
+<script>
+
+/* -------------------
+LOGIN GURU
+-------------------*/
+
+const guruDB={
+
+"801025135463":{
+name:"KONG KAH SUI",
+subjects:["PJK 4SN","PJK 4ST1","PJK 4A2"]
+},
+
+"700714135597":{
+name:"KARENO ANAK LAMPONG",
+subjects:["PENDIDIKAN MORAL 3A6","PENDIDIKAN MORAL 3A11"]
+}
+
+}
+
+function login(){
+
+let ic=document.getElementById("ic").value
+
+if(!guruDB[ic]){
+
+alert("IC tidak sah")
+
+return
+
+}
+
+localStorage.setItem("guru",ic)
+
+document.getElementById("loginPage").style.display="none"
+document.getElementById("portal").style.display="block"
+
+let guru=guruDB[ic]
+
+let sub=document.getElementById("subjek")
+
+guru.subjects.forEach(s=>{
+
+let o=document.createElement("option")
+
+o.text=s
+
+sub.add(o)
+
+})
+
+}
+
+
+/* -------------------
+LOAD STUDENTS
+-------------------*/
+
+function loadStudents(){
+
+let csv="PASTE MASTER CSV URL"
+
+fetch(csv)
+.then(r=>r.text())
+.then(data=>{
+
+let rows=data.split("\n")
+
+let kelas=document.getElementById("kelas").value
+
+let list=document.getElementById("studentList")
+
+list.innerHTML=""
+
+rows.forEach(r=>{
+
+let c=r.split(",")
+
+if(c[3]==kelas){
+
+let name=c[2]
+
+let div=document.createElement("div")
+
+div.className="student"
+
+div.innerHTML=`
+
+<div class="studentName">${name}</div>
+
+<input class="mark"
+onkeyup="calcGrade(this)"
+onkeydown="nextStudent(event,this)">
+
+<div class="grade"></div>
+
+<button class="th" onclick="setTH(this)">TH</button>
+
+`
+
+list.appendChild(div)
+
+}
+
+})
+
+})
+
+}
+
+
+/* -------------------
+AUTO GRADE
+-------------------*/
+
+function calcGrade(i){
+
+let m=i.value
+
+let g=i.nextElementSibling
+
+if(m=="TH"){
+g.innerText="TH"
+return
+}
+
+m=parseInt(m)
+
+if(m>=90)g.innerText="A+"
+else if(m>=80)g.innerText="A"
+else if(m>=70)g.innerText="A-"
+else if(m>=65)g.innerText="B+"
+else if(m>=60)g.innerText="B"
+else if(m>=55)g.innerText="C+"
+else if(m>=50)g.innerText="C"
+else if(m>=45)g.innerText="D"
+else if(m>=40)g.innerText="E"
+else g.innerText="G"
+
+}
+
+
+/* -------------------
+TH BUTTON
+-------------------*/
+
+function setTH(b){
+
+let row=b.parentElement
+
+row.querySelector(".mark").value="TH"
+
+row.querySelector(".grade").innerText="TH"
+
+}
+
+
+/* -------------------
+ENTER NEXT
+-------------------*/
+
+function nextStudent(e,input){
+
+if(e.key=="Enter"){
+
+let all=[...document.querySelectorAll(".mark")]
+
+let i=all.indexOf(input)
+
+if(i<all.length-1)all[i+1].focus()
+
+}
+
+}
+
+
+/* -------------------
+SUBMIT MARKS
+-------------------*/
+
+function submitMarks(){
+
+let data=[]
+
+document.querySelectorAll(".student").forEach(r=>{
+
+let name=r.querySelector(".studentName").innerText
+let mark=r.querySelector(".mark").value
+let grade=r.querySelector(".grade").innerText
+
+data.push({name,mark,grade})
+
+})
+
+localStorage.setItem("rekod",JSON.stringify(data))
+
+alert("Markah berjaya disimpan")
+
+}
+
+
+/* -------------------
+VIEW RECORDS
+-------------------*/
+
+function viewRecords(){
+
+let r=JSON.parse(localStorage.getItem("rekod")||"[]")
+
+console.table(r)
+
+alert("Rekod dipaparkan di console")
+
+}
+
+
+/* -------------------
+LOGOUT
+-------------------*/
+
+function logout(){
+
+localStorage.removeItem("guru")
+
+location.reload()
+
+}
+
+</script>
+
+</body>
+</html>
